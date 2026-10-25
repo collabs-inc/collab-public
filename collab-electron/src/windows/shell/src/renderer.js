@@ -17,6 +17,9 @@ import { createTileManager } from "./tile-manager.js";
 import { resolveTileNavigation } from "./tile-navigation.js";
 import { updateTileTitle, getTileLabel } from "./tile-renderer.js";
 import { initOutreachModal } from "./outreach-modal.js";
+import { initSelectionBoundaries } from "./selection-boundaries.js";
+
+initSelectionBoundaries(document);
 
 const CANVAS_DBLCLICK_SUPPRESS_MS = 500;
 const IS_WINDOWS = window.shellApi.getPlatform() === "win32";

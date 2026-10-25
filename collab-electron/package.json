@@ -18,6 +18,7 @@
 		"package:unsigned": "bun ./scripts/package.mjs --no-sign",
 		"release": "bun ./scripts/package.mjs --publish",
 		"test": "bun test",
+		"test:selection": "node scripts/run-local-bin.mjs electron scripts/test-selection-boundaries.cjs",
 		"test:updater": "bun test src/main/updater/github-release-fetcher.test.ts && bun test src/main/updater/downloader.test.ts && bun test src/main/updater/update-manager.test.ts",
 		"postinstall": "node scripts/postinstall.mjs"
 	},
