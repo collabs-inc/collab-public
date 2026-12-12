@@ -808,7 +808,7 @@ body.platform-win {
 	z-index: 101;
 }
 
-.canvas-tile.edge-indicator-highlight {
+.canvas-tile.edge-indicator-highlight::after {
 	animation: seek-highlight-flash 1.2s ease;
 }
 
@@ -831,11 +831,32 @@ body.platform-win {
 	user-select: none;
 }
 
-.canvas-tile.tile-focused {
+/* Keep the layout border, but draw the active ring at screen scale. */
+.canvas-tile:is(.tile-focused, .tile-selected, .edge-indicator-highlight) {
+	border-color: transparent;
+}
+
+.canvas-tile:is(.tile-focused, .tile-selected, .edge-indicator-highlight):where(:not(.tile-fullscreen))::after {
+	content: "";
+	position: absolute;
+	pointer-events: none;
+	z-index: 3;
+	box-sizing: border-box;
+	/* The containing block excludes the tile's 1px border on each side. */
+	top: -1px;
+	left: -1px;
+	width: calc((100% + 2px) * var(--tile-zoom, 1));
+	height: calc((100% + 2px) * var(--tile-zoom, 1));
+	transform-origin: top left;
+	transform: scale(calc(1 / var(--tile-zoom, 1)));
+	border: 1px solid var(--tile-border);
+}
+
+.canvas-tile.tile-focused::after {
 	border-color: rgba(0, 0, 0, 0.5);
 }
 
-.dark .canvas-tile.tile-focused {
+.dark .canvas-tile.tile-focused::after {
 	border-color: rgba(255, 255, 255, 0.5);
 }
 
@@ -1201,7 +1222,7 @@ body.platform-win {
 
 /* ── Selection, dragging, marquee ── */
 
-.canvas-tile.tile-selected {
+.canvas-tile.tile-selected::after {
 	border-color: #4a9eff;
 }
 

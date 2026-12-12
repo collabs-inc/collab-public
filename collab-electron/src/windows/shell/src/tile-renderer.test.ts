@@ -169,7 +169,14 @@ describe("getTileLabel", () => {
 describe("positionTile", () => {
   function mockContainer() {
     const style: Record<string, string> = {};
-    return { style };
+    return {
+      classList: { contains: () => false },
+      style: Object.assign(style, {
+        setProperty(name: string, value: string) {
+          style[name] = value;
+        },
+      }),
+    };
   }
 
   test("sets position from tile coords + pan offset", () => {
@@ -189,6 +196,7 @@ describe("positionTile", () => {
     expect(container.style.left).toBe("50px");
     expect(container.style.top).toBe("100px");
     expect(container.style.transform).toBe("scale(0.5)");
+    expect(container.style["--tile-zoom"]).toBe("0.5");
   });
 
   test("sets width, height, and zIndex", () => {

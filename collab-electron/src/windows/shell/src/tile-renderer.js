@@ -325,6 +325,7 @@ export function positionTile(container, tile, panX, panY, zoom) {
   container.style.top = `${sy}px`;
   container.style.width = `${tile.width}px`;
   container.style.height = `${tile.height}px`;
+  container.style.setProperty("--tile-zoom", String(zoom));
   container.style.transform = `scale(${zoom})`;
   container.style.transformOrigin = "top left";
   container.style.zIndex = String(tile.zIndex);
