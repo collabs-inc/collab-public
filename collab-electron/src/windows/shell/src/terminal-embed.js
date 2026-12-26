@@ -305,8 +305,10 @@ export async function createTerminal(container, sessionId, options = {}) {
 	const handlePaste = (event) => {
 		if (suppressPasteEvent) {
 			suppressPasteEvent = false;
-			event.preventDefault();
-			event.stopImmediatePropagation();
+			if (event.clipboardData?.getData("text/plain")) {
+				event.preventDefault();
+				event.stopImmediatePropagation();
+			}
 			return;
 		}
 		const text = event.clipboardData?.getData("text/plain");
