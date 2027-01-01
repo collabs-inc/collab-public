@@ -13,6 +13,8 @@ const DEFAULT_PATTERNS: string[] = [
   "out",
   ".next",
   ".cache",
+  // App-managed cache (thumbnails, replay cache); never workspace content.
+  ".collaborator",
   ".venv",
   "venv",
   "site-packages",

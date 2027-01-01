@@ -3,6 +3,7 @@ import {
   hasTextBom,
   isBinarySample,
   getDefaultPatterns,
+  createFileFilter,
 } from "./file-filter";
 
 describe("hasTextBom", () => {
@@ -79,5 +80,25 @@ describe("getDefaultPatterns", () => {
     expect(patterns).toContain(".git");
     expect(patterns).toContain("node_modules");
     expect(patterns).toContain(".DS_Store");
+  });
+
+  test("ignores the app-managed .collaborator cache directory", () => {
+    expect(getDefaultPatterns()).toContain(".collaborator");
+  });
+});
+
+describe("createFileFilter .collaborator handling", () => {
+  test("ignores the cache directory and its thumbnail files", () => {
+    const filter = createFileFilter();
+    expect(filter.isIgnored(".collaborator/")).toBe(true);
+    expect(filter.isIgnored(".collaborator/thumbnails/abc.png")).toBe(true);
+    expect(filter.isIgnored("workspace/.collaborator/config.json")).toBe(true);
+  });
+
+  test("does not ignore regular workspace files", () => {
+    const filter = createFileFilter();
+    expect(filter.isIgnored("README.md")).toBe(false);
+    expect(filter.isIgnored("src/index.ts")).toBe(false);
+    expect(filter.isIgnored("notes/collaborator-plan.md")).toBe(false);
   });
 });

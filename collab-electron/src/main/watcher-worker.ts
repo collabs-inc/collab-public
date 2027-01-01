@@ -19,6 +19,7 @@ const IGNORE = [
   "**/out/**",
   "**/.next/**",
   "**/.cache/**",
+  "**/.collaborator/**",
   "**/__pycache__/**",
   "**/*.min.js",
   "**/*.min.css",

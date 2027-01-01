@@ -26,6 +26,28 @@ export function isFocusSearchShortcut(input) {
 	return input.code === "KeyK" || normalizeShortcutKey(input.key) === "k";
 }
 
+export const CRASH_RELOAD_MIN_INTERVAL_MS = 30_000;
+
+/**
+ * Decide whether to reload a webview whose renderer process is gone.
+ *
+ * A crashed renderer leaves the <webview> blank until the app restarts.
+ * Reloading restores it, but a renderer that dies again right after every
+ * reload must not spin: allow at most one automatic reload per
+ * CRASH_RELOAD_MIN_INTERVAL_MS. A clean exit is normal teardown (app quit /
+ * webview removal) and must never trigger a reload.
+ */
+export function shouldReloadAfterGone(details, nowMs, lastReloadAtMs) {
+	if (details?.reason === "clean-exit") return false;
+	if (
+		typeof lastReloadAtMs === "number" &&
+		nowMs - lastReloadAtMs < CRASH_RELOAD_MIN_INTERVAL_MS
+	) {
+		return false;
+	}
+	return true;
+}
+
 export function createWebview(name, config, container, onDndMessage) {
 	const wv = document.createElement("webview");
 	wv.setAttribute("src", config.src);
@@ -38,6 +60,8 @@ export function createWebview(name, config, container, onDndMessage) {
 	let ready = false;
 	const pendingMessages = [];
 	let onBeforeInput = null;
+	let inputHooked = false;
+	let lastReloadAt = null;
 
 	wv.addEventListener("dom-ready", () => {
 		ready = true;
@@ -45,6 +69,8 @@ export function createWebview(name, config, container, onDndMessage) {
 			wv.send(ch, ...args);
 		}
 		pendingMessages.length = 0;
+		if (inputHooked) return;
+		inputHooked = true;
 		wv.addEventListener("before-input-event", (e) => {
 			const detail = e.detail;
 			if (!detail || detail.type !== "keyDown") return;
@@ -53,6 +79,23 @@ export function createWebview(name, config, container, onDndMessage) {
 			}
 			if (onBeforeInput) onBeforeInput(e, detail);
 		});
+	});
+
+	wv.addEventListener("render-process-gone", (event) => {
+		const details = event?.details ?? {};
+		console.error(
+			`[shell] ${name} webview renderer gone: ` +
+			`${details.reason ?? "unknown"} (exitCode ${details.exitCode ?? "?"})`,
+		);
+		const now = Date.now();
+		if (!shouldReloadAfterGone(details, now, lastReloadAt)) return;
+		lastReloadAt = now;
+		ready = false;
+		try {
+			wv.reload();
+		} catch (err) {
+			console.error(`[shell] ${name} webview reload failed:`, err);
+		}
 	});
 
 	wv.addEventListener("ipc-message", (event) => {
