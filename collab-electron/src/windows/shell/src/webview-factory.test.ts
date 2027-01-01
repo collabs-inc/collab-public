@@ -1,5 +1,10 @@
 import { describe, test, expect } from "bun:test";
-import { normalizeShortcutKey, isFocusSearchShortcut } from "./webview-factory.js";
+import {
+  normalizeShortcutKey,
+  isFocusSearchShortcut,
+  shouldReloadAfterGone,
+  CRASH_RELOAD_MIN_INTERVAL_MS,
+} from "./webview-factory.js";
 
 // -- normalizeShortcutKey --
 
@@ -99,5 +104,53 @@ describe("isFocusSearchShortcut", () => {
     expect(isFocusSearchShortcut({
       type: "keyDown", key: "k", code: "SomeOtherCode", meta: true,
     })).toBe(true);
+  });
+});
+
+// -- shouldReloadAfterGone --
+
+describe("shouldReloadAfterGone", () => {
+  test("reloads after a renderer crash when there was no prior reload", () => {
+    expect(shouldReloadAfterGone(
+      { reason: "crashed", exitCode: 133 }, 1_000_000, null,
+    )).toBe(true);
+  });
+
+  test("reloads after an OOM crash", () => {
+    expect(shouldReloadAfterGone(
+      { reason: "oom", exitCode: -536870904 }, 1_000_000, null,
+    )).toBe(true);
+  });
+
+  test("reloads when the event carries no details", () => {
+    expect(shouldReloadAfterGone(
+      undefined, 1_000_000, null,
+    )).toBe(true);
+  });
+
+  test("does not reload on clean-exit (normal teardown)", () => {
+    expect(shouldReloadAfterGone(
+      { reason: "clean-exit", exitCode: 0 }, 1_000_000, null,
+    )).toBe(false);
+  });
+
+  test("does not reload again within the crash-loop interval", () => {
+    const last = 1_000_000;
+    expect(shouldReloadAfterGone(
+      { reason: "crashed" }, last + 5_000, last,
+    )).toBe(false);
+    expect(shouldReloadAfterGone(
+      { reason: "crashed" }, last + CRASH_RELOAD_MIN_INTERVAL_MS - 1, last,
+    )).toBe(false);
+  });
+
+  test("reloads again once the crash-loop interval has passed", () => {
+    const last = 1_000_000;
+    expect(shouldReloadAfterGone(
+      { reason: "crashed" }, last + CRASH_RELOAD_MIN_INTERVAL_MS, last,
+    )).toBe(true);
+    expect(shouldReloadAfterGone(
+      { reason: "crashed" }, last + CRASH_RELOAD_MIN_INTERVAL_MS + 60_000, last,
+    )).toBe(true);
   });
 });
